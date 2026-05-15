@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSO Phase 2 — Development Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh;padding:24px 16px}
+.container{max-width:1150px;margin:0 auto}
+.page-title{font-size:22px;font-weight:600;color:#1a1a1a;margin-bottom:4px}
+.page-sub{font-size:13px;color:#888;margin-bottom:6px}
+.sync-status{font-size:11px;padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:14px}
+.sync-ok{background:#EAF3DE;color:#27500A}
+.sync-saving{background:#FAEEDA;color:#633806}
+.sync-err{background:#FCEBEB;color:#791F1F}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:#fff;border:0.5px solid #e0e0da;border-radius:10px;padding:12px 16px}
+.stat-label{font-size:11px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.stat-val{font-size:24px;font-weight:600}
+.stat-val.done{color:#27500A}.stat-val.inprog{color:#633806}.stat-val.pend{color:#791F1F}.stat-val.total{color:#1a1a1a}
+.progress-bar-outer{height:5px;background:#e8e8e2;border-radius:10px;overflow:hidden;margin-bottom:6px}
+.progress-bar-inner{height:100%;background:#27500A;border-radius:10px;transition:.4s}
+.progress-label{font-size:12px;color:#888;margin-bottom:16px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.fbtn{font-size:12px;padding:5px 14px;border-radius:20px;border:0.5px solid #ccc;background:#fff;cursor:pointer;color:#555;font-family:inherit;transition:.15s}
+.fbtn:hover{background:#f0f0ec}
+.fbtn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.search-wrap{flex:1;min-width:160px}
+.search-wrap input{width:100%;padding:6px 12px;border:0.5px solid #ddd;border-radius:20px;font-size:12px;font-family:inherit;background:#fff;color:#1a1a1a}
+.table-card{background:#fff;border:0.5px solid #e0e0da;border-radius:12px;overflow:hidden}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#fafaf8;padding:9px 10px;text-align:left;font-weight:500;font-size:11px;color:#888;border-bottom:0.5px solid #e8e8e2;white-space:nowrap;text-transform:uppercase;letter-spacing:.4px}
+td{padding:8px 10px;border-bottom:0.5px solid #f0f0ea;color:#1a1a1a;vertical-align:middle}
+tr.task-row:hover>td{background:#fafaf8}
+tr.edit-row td{background:#fffdf5}
+tr.subtask-row td{background:#fafaf8;border-bottom:0.5px solid #f0f0ea}
+tr.subtask-row:hover td{background:#f3f3ef}
+tr.subtask-edit-row td{background:#fffdf5}
+tr.add-subtask-row td{background:#fafcff}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.b-done{background:#EAF3DE;color:#27500A}
+.b-inprog{background:#FAEEDA;color:#633806}
+.b-pending{background:#FCEBEB;color:#791F1F}
+.b-deployed{background:#E1F5EE;color:#085041}
+.b-testing{background:#E6F1FB;color:#0C447C}
+.b-notstarted{background:#f0f0ec;color:#444}
+.b-na{background:#f0f0ec;color:#888}
+.sno{font-size:11px;color:#aaa;font-weight:500;white-space:nowrap}
+.task-name{font-weight:500;font-size:13px}
+.expand-btn{background:none;border:none;cursor:pointer;font-size:11px;color:#aaa;padding:0 4px;font-family:inherit}
+.expand-btn:hover{color:#1a1a1a}
+.subtask-indent{padding-left:28px!important}
+.subtask-name{font-size:12px;color:#555}
+.subtask-label{font-size:10px;color:#bbb;margin-right:4px}
+.action-btns{display:flex;gap:4px;white-space:nowrap;flex-wrap:wrap}
+.btn-sm{font-size:11px;padding:3px 7px;border:0.5px solid #ddd;border-radius:6px;background:#fff;cursor:pointer;font-family:inherit;color:#555;transition:.1s;white-space:nowrap}
+.btn-sm:hover{background:#f0f0ec}
+.btn-edit{color:#185FA5;border-color:#B5D4F4}
+.btn-save{color:#27500A;border-color:#C0DD97;background:#EAF3DE}
+.btn-save:hover{background:#d6ecbb}
+.btn-cancel{color:#888}
+.btn-del{color:#A32D2D;border-color:#F7C1C1}
+.btn-addsub{color:#7F77DD;border-color:#AFA9EC;font-size:10px;padding:2px 6px}
+.edit-input{width:100%;font-size:12px;padding:4px 7px;border:0.5px solid #ccc;border-radius:6px;background:#fff;color:#1a1a1a;font-family:inherit}
+.edit-select{width:100%;font-size:12px;padding:4px 7px;border:0.5px solid #ccc;border-radius:6px;background:#fff;color:#1a1a1a;font-family:inherit}
+.add-section{padding:14px 16px;border-top:0.5px solid #e8e8e2;background:#fafaf8}
+.add-title{font-size:11px;font-weight:500;color:#888;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px}
+.add-row{display:flex;gap:6px;flex-wrap:wrap}
+.add-row input,.add-row select{font-size:12px;padding:6px 10px;border:0.5px solid #ddd;border-radius:7px;background:#fff;color:#1a1a1a;font-family:inherit;flex:1;min-width:100px}
+.btn-add{font-size:12px;padding:6px 16px;border: none;background: #000080;cursor:pointer;color:#fff;white-space:nowrap;font-family:inherit}
+.btn-add:hover{background:#0C447C}
+.empty{text-align:center;padding:32px;color:#aaa;font-size:13px}
+.subtask-count{font-size:10px;color:#aaa;margin-left:4px}
+.loading{text-align:center;padding:40px;color:#aaa;font-size:14px}
+.setup-banner{background:#E6F1FB;border:0.5px solid #B5D4F4;border-radius:10px;padding:16px 20px;margin-bottom:18px;font-size:13px;color:#0C447C;line-height:1.7}
+.setup-banner b{font-weight:600}
+.setup-banner code{background:#fff;border-radius:4px;padding:1px 5px;font-size:12px;font-family:monospace}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="page-title">Development Tracker — Phase 2 PSO</div>
+  <div id="syncStatus" class="sync-status sync-ok">● Connected</div>
+
+  <div id="setupBanner" class="setup-banner" style="display:none">
+    <b>One-time Firebase setup needed (5 minutes):</b><br>
+    1. Go to <a href="https://console.firebase.google.com" target="_blank" style="color:#185FA5">console.firebase.google.com</a> → Create project (free)<br>
+    2. Click <b>Realtime Database</b> → Create database → Start in <b>test mode</b><br>
+    3. Copy your database URL (looks like <code>https://your-project-default-rtdb.firebaseio.com</code>)<br>
+    4. Paste it below and click Save — all devices will sync instantly after this!<br><br>
+    <input id="fbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com" style="width:380px;padding:6px 10px;border:0.5px solid #B5D4F4;border-radius:6px;font-size:13px;font-family:inherit;color:#1a1a1a;background:#fff" />
+    &nbsp;<button onclick="saveFirebaseUrl()" style="padding:6px 14px;background:#185FA5;color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px">Save & Connect</button>
+  </div>
+
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="progBar"></div></div>
+  <div class="progress-label" id="progLabel"></div>
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Total Tasks</div><div class="stat-val total" id="sTotal">0</div></div>
+    <div class="stat"><div class="stat-label">Done</div><div class="stat-val done" id="sDone">0</div></div>
+    <div class="stat"><div class="stat-label">In Progress</div><div class="stat-val inprog" id="sInprog">0</div></div>
+    <div class="stat"><div class="stat-label">Pending</div><div class="stat-val pend" id="sPend">0</div></div>
+    <div class="stat"><div class="stat-label">Deployed</div><div class="stat-val done" id="sDeploy">0</div></div>
+  </div>
+  <div class="toolbar">
+    <button class="fbtn active" onclick="setFilter('all',this)">All</button>
+    <button class="fbtn" onclick="setFilter('DONE',this)">Done</button>
+    <button class="fbtn" onclick="setFilter('in progress',this)">In Progress</button>
+    <button class="fbtn" onclick="setFilter('pending',this)">Pending</button>
+    <button class="fbtn" onclick="setFilter('none',this)">No Status</button>
+    <div class="search-wrap"><input type="text" id="searchInput" placeholder="Search tasks..." oninput="render()"></div>
+  </div>
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px">#</th>
+            <th style="width:200px">Task Name</th>
+            <th style="width:130px">Interface</th>
+            <th style="width:110px">Dev Status</th>
+            <th style="width:90px">PRD Live</th>
+            <th style="width:120px">Remarks</th>
+            <th style="width:130px">Action</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><tr><td colspan="7" class="loading">Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="add-section">
+      <div class="add-title">Add new task</div>
+      <div class="add-row">
+        <input id="nTask" placeholder="Task name (required)" />
+        <input id="nIface" placeholder="Interface" />
+        <select id="nStatus">
+          <option value="">Dev Status</option>
+          <option value="DONE">Done</option>
+          <option value="in progress">In Progress</option>
+          <option value="pending">Pending</option>
+        </select>
+        <input id="nPrd" placeholder="PRD Live date" />
+        <select id="nRemarks">
+          <option value="">Remarks</option>
+          <option value="Deployed">Deployed</option>
+          <option value="Testing">Testing</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Not Started">Not Started</option>
+        </select>
+        <button class="btn-add" onclick="addTask()">+ Add Task</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULTS=[
+  {id:1,sno:1,task:'Map based routing for Driver - Online',iface:'Driver App / Admin',status:'DONE',prd:'',remarks:'Deployed',expanded:false,subtasks:[
+    {id:101,name:'Alternate routes with delivered location prompt',status:'DONE',remarks:'Deployed'},
+    {id:102,name:'Driver app remaining routes display',status:'DONE',remarks:'Deployed'}
+  ]},
+  {id:2,sno:2,task:'Map based routing for Driver - Offline',iface:'Driver App / Admin',status:'DONE',prd:'',remarks:'Deployed',expanded:false,subtasks:[
+    {id:201,name:'All visibility shown after driver arrival at warehouse',status:'DONE',remarks:'Deployed'}
+  ]},
+  {id:3,sno:3,task:'Map based Tracking (Customer & Cylinder) - Admin',iface:'Driver App / Admin',status:'DONE',prd:'',remarks:'Deployed',expanded:false,subtasks:[
+    {id:301,name:'Distance and time deviation calculation on admin portal',status:'DONE',remarks:'Deployed'}
+  ]},
+  {id:4,sno:4,task:'Interwarehouse Management - EMPTY & FILLED',iface:'Driver App',status:'DONE',prd:'',remarks:'Deployed',expanded:false,subtasks:[
+    {id:401,name:'Quantity reduced and adding the location',status:'DONE',remarks:'Deployed'}
+  ]},
+  {id:5,sno:7,task:'Marketing flow',iface:'Driver App / Admin',status:'DONE',prd:'01-05-25',remarks:'Deployed',expanded:false,subtasks:[]},
+  {id:6,sno:8,task:'Digicash Live / Payment Integration',iface:'',status:'',prd:'',remarks:'',expanded:false,subtasks:[]},
+  {id:7,sno:10,task:'CRM Module',iface:'',status:'',prd:'',remarks:'',expanded:false,subtasks:[]},
+  {id:8,sno:11,task:'Email Integration for Notification',iface:'',status:'DONE',prd:'',remarks:'Deployed',expanded:false,subtasks:[
+    {id:801,name:'WhatsApp OTP alternative for Sign Up',status:'DONE',remarks:'Deployed'},
+    {id:802,name:'Email OTP alternative for Login',status:'DONE',remarks:'Deployed'}
+  ]},
+  {id:9,sno:12,task:'Logistics Management - Dashboards',iface:'',status:'pending',prd:'',remarks:'',expanded:false,subtasks:[]},
+  {id:10,sno:13,task:'Security Deposit Returns',iface:'',status:'in progress',prd:'',remarks:'',expanded:false,subtasks:[
+    {id:1001,name:'Waiting for the bank file',status:'in progress',remarks:''}
+  ]},
+  {id:11,sno:14,task:'Vendor Management',iface:'Admin portal',status:'in progress',prd:'',remarks:'',expanded:false,subtasks:[]},
+  {id:12,sno:15,task:'Net gas weight accounting',iface:'Admin portal',status:'in progress',prd:'',remarks:'',expanded:false,subtasks:[
+    {id:1201,name:'Waiting for machine integration',status:'in progress',remarks:''}
+  ]},
+  {id:13,sno:16,task:'Area coverage management',iface:'Admin / Customer app / Customer web',status:'',prd:'',remarks:'Deployed',expanded:false,subtasks:[]},
+  {id:14,sno:17,task:'IOS Customer App',iface:'Customer app / Admin',status:'DONE',prd:'',remarks:'Deployed',expanded:false,subtasks:[]},
+  {id:15,sno:18,task:'Corporate Customers',iface:'Customer app / Admin',status:'DONE',prd:'',remarks:'Deployed',expanded:false,subtasks:[
+    {id:1501,name:'Waiting for wallet amount decision',status:'pending',remarks:''}
+  ]},
+  {id:16,sno:19,task:'Product management',iface:'',status:'',prd:'',remarks:'',expanded:false,subtasks:[]}
+];
+
+let tasks=[], filter='all', editingTaskId=null, editingSubId=null, addingSubForId=null;
+let DB_URL='';
+
+// ─── Sync state machine ───────────────────────────────────────────────────────
+// isSaving: PUT is in flight — poll must NOT overwrite during this window
+// pendingSave: a change came in while saving — must re-save after current PUT done
+// lastSavedJSON: the exact JSON we last successfully PUT to Firebase
+//                poll compares against this; if poll returns something different
+//                AND we are not saving, it means another device changed data → accept it
+let isSaving = false;
+let pendingSave = false;
+let saveDebounceTimer = null;
+let lastSavedJSON = '';   // tracks what WE last wrote
+let lastPolledJSON = '';  // tracks last poll result (to avoid re-rendering same data)
+
+function getDbUrl(){return localStorage.getItem('pso_fb_url')||'';}
+
+function saveFirebaseUrl(){
+  const url=document.getElementById('fbUrlInput').value.trim().replace(/\/$/,'');
+  if(!url)return alert('Please paste your Firebase URL');
+  localStorage.setItem('pso_fb_url',url);
+  DB_URL=url;
+  document.getElementById('setupBanner').style.display='none';
+  initFirebase();
+}
+
+function setSyncStatus(state,msg){
+  const el=document.getElementById('syncStatus');
+  el.className='sync-status '+(state==='ok'?'sync-ok':state==='saving'?'sync-saving':'sync-err');
+  el.textContent=(state==='ok'?'● ':'⟳ ')+msg;
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+async function initFirebase(){
+  DB_URL=getDbUrl();
+  if(!DB_URL){
+    document.getElementById('setupBanner').style.display='block';
+    setSyncStatus('err','Not connected — setup needed');
+    tasks=JSON.parse(JSON.stringify(DEFAULTS));
+    render();
+    return;
+  }
+  setSyncStatus('saving','Connecting...');
+  try{
+    const res=await fetch(DB_URL+'/pso_tasks.json');
+    if(!res.ok)throw new Error('fetch failed');
+    const data=await res.json();
+    if(data&&Array.isArray(data)&&data.length>0){
+      tasks=data;
+      lastSavedJSON=JSON.stringify(data);
+      lastPolledJSON=lastSavedJSON;
+    } else {
+      tasks=JSON.parse(JSON.stringify(DEFAULTS));
+      await pushToFirebase(true); // force immediate, no debounce
+    }
+    setSyncStatus('ok','Live — synced');
+    render();
+    startPolling();
+  } catch(e){
+    setSyncStatus('err','Connection failed — check URL');
+    document.getElementById('setupBanner').style.display='block';
+    tasks=JSON.parse(JSON.stringify(DEFAULTS));
+    render();
+  }
+}
+
+// ─── Save (debounced, safe) ───────────────────────────────────────────────────
+// Call save() after any local mutation. It debounces and then calls pushToFirebase.
+function save(){
+  clearTimeout(saveDebounceTimer);
+  saveDebounceTimer=setTimeout(()=>pushToFirebase(false), 300);
+}
+
+async function pushToFirebase(immediate){
+  // If already saving, mark that we need another save when done
+  if(isSaving){
+    pendingSave=true;
+    return;
+  }
+
+  const payload=JSON.stringify(tasks);
+
+  // Nothing changed since last successful save — skip
+  if(!immediate && payload===lastSavedJSON){return;}
+
+  isSaving=true;
+  pendingSave=false;
+  setSyncStatus('saving','Saving...');
+
+  try{
+    const res=await fetch(DB_URL+'/pso_tasks.json',{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:payload
+    });
+    if(!res.ok)throw new Error('save failed');
+    lastSavedJSON=payload;
+    lastPolledJSON=payload; // our own write — poll should ignore this
+    setSyncStatus('ok','Live — saved');
+  } catch(e){
+    setSyncStatus('err','Save failed — will retry');
+    // Retry once after 2s
+    setTimeout(()=>pushToFirebase(false),2000);
+  } finally{
+    isSaving=false;
+    // If a change came in while we were saving, push again
+    if(pendingSave){
+      pendingSave=false;
+      pushToFirebase(false);
+    }
+  }
+}
+
+// ─── Polling (live updates from other devices) ────────────────────────────────
+// Only applies remote data if:
+//   1. We are NOT currently saving (prevents overwriting our own in-flight write)
+//   2. The data is different from what WE last saved (not just our own echo)
+function startPolling(){
+  setInterval(async()=>{
+    if(!DB_URL)return;
+    if(isSaving)return; // skip poll while save in-flight — avoid race
+
+    try{
+      const res=await fetch(DB_URL+'/pso_tasks.json');
+      if(!res.ok)return;
+      const data=await res.json();
+      if(!data||!Array.isArray(data))return;
+
+      const polledJSON=JSON.stringify(data);
+
+      // Skip if this is exactly what we last saved (our own write echoing back)
+      if(polledJSON===lastSavedJSON)return;
+
+      // Skip if we already processed this exact payload
+      if(polledJSON===lastPolledJSON)return;
+
+      // Another device made a real change — accept it
+      lastPolledJSON=polledJSON;
+      lastSavedJSON=polledJSON; // treat as our new baseline
+
+      // Preserve expand states
+      const expandStates={};
+      tasks.forEach(t=>expandStates[t.id]=t.expanded);
+      tasks=data;
+      tasks.forEach(t=>{if(expandStates[t.id]!==undefined)t.expanded=expandStates[t.id];});
+
+      render();
+      setSyncStatus('ok','Live — updated');
+    } catch(e){}
+  },4000);
+}
+
+// ─── CRUD helpers ─────────────────────────────────────────────────────────────
+function saveTask(id){
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  const v=f=>document.getElementById(f).value;
+  t.task=v('e_task').trim()||t.task;t.iface=v('e_iface').trim();t.status=v('e_status');t.prd=v('e_prd').trim();t.remarks=v('e_remarks');
+  editingTaskId=null;save();render();
+}
+
+function startEditSub(taskId,subId){editingSubId=subId;editingTaskId=null;addingSubForId=null;render();}
+function saveSub(taskId,subId){
+  const t=tasks.find(x=>x.id===taskId);if(!t)return;
+  const s=t.subtasks.find(x=>x.id===subId);if(!s)return;
+  s.name=document.getElementById('es_name').value.trim()||s.name;
+  s.status=document.getElementById('es_status').value;
+  s.remarks=document.getElementById('es_remarks').value;
+  editingSubId=null;save();render();
+}
+function delSub(taskId,subId){
+  if(!confirm('Delete this subtask?'))return;
+  const t=tasks.find(x=>x.id===taskId);if(!t)return;
+  t.subtasks=t.subtasks.filter(x=>x.id!==subId);
+  save();render();
+}
+
+function startAddSub(id){addingSubForId=id;editingTaskId=null;editingSubId=null;const t=tasks.find(x=>x.id===id);if(t)t.expanded=true;render();}
+function addSub(taskId){
+  const t=tasks.find(x=>x.id===taskId);if(!t)return;
+  const name=document.getElementById('ns_name').value.trim();if(!name)return alert('Subtask name required');
+  const maxId=tasks.reduce((m,t)=>t.subtasks.reduce((mm,s)=>Math.max(mm,s.id),m),0);
+  t.subtasks.push({id:maxId+1,name,status:document.getElementById('ns_status').value,remarks:document.getElementById('ns_remarks').value});
+  addingSubForId=null;save();render();
+}
+
+function delTask(id){
+  if(!confirm('Delete this task and all its subtasks?'))return;
+  tasks=tasks.filter(x=>x.id!==id);
+  if(editingTaskId===id)editingTaskId=null;
+  save();render();
+}
+
+function setFilter(f,btn){filter=f;document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();}
+
+function addTask(){
+  const task=document.getElementById('nTask').value.trim();if(!task)return alert('Task name required');
+  const mx=tasks.reduce((m,t)=>Math.max(m,t.id),0);
+  const ms=tasks.reduce((m,t)=>Math.max(m,t.sno),0);
+  tasks.push({id:mx+1,sno:ms+1,task,iface:document.getElementById('nIface').value.trim(),status:document.getElementById('nStatus').value,prd:document.getElementById('nPrd').value.trim(),remarks:document.getElementById('nRemarks').value,expanded:false,subtasks:[]});
+  ['nTask','nIface','nPrd'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('nStatus').value='';document.getElementById('nRemarks').value='';
+  save();render();
+}
+
+// ─── UI helpers ───────────────────────────────────────────────────────────────
+function statusSel(id,val){return `<select class="edit-select" id="${id}"><option value="" ${!val?'selected':''}>—</option><option value="DONE" ${val==='DONE'?'selected':''}>Done</option><option value="in progress" ${val==='in progress'?'selected':''}>In Progress</option><option value="pending" ${val==='pending'?'selected':''}>Pending</option></select>`;}
+function remarksSel(id,val){return `<select class="edit-select" id="${id}"><option value="" ${!val?'selected':''}>—</option><option value="Deployed" ${val==='Deployed'?'selected':''}>Deployed</option><option value="Testing" ${val==='Testing'?'selected':''}>Testing</option><option value="In Progress" ${val==='In Progress'?'selected':''}>In Progress</option><option value="Not Started" ${val==='Not Started'?'selected':''}>Not Started</option></select>`;}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function badge(s){if(!s)return '<span class="badge b-na">—</span>';const m={'done':'b-done','in progress':'b-inprog','pending':'b-pending'};return `<span class="badge ${m[s.toLowerCase()]||'b-na'}">${esc(s)}</span>`;}
+function remarkBadge(r){if(!r)return '<span style="font-size:12px;color:#aaa">—</span>';const m={'deployed':'b-deployed','testing':'b-testing','in progress':'b-inprog','not started':'b-notstarted'};return `<span class="badge ${m[r.toLowerCase()]||'b-na'}">${esc(r)}</span>`;}
+function toggleExpand(id){const t=tasks.find(x=>x.id===id);if(t){t.expanded=!t.expanded;render();}}
+function startEdit(id){editingTaskId=id;editingSubId=null;addingSubForId=null;render();}
+function cancelEdit(){editingTaskId=null;editingSubId=null;addingSubForId=null;render();}
+
+function render(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const visible=tasks.filter(t=>{
+    const match=filter==='all'||(filter==='none'&&!t.status)||(t.status||'').toLowerCase()===filter.toLowerCase();
+    const search=!q||t.task.toLowerCase().includes(q)||t.iface.toLowerCase().includes(q)||(t.subtasks||[]).some(s=>s.name.toLowerCase().includes(q));
+    return match&&search;
+  });
+
+  let rows='';
+  if(!visible.length){rows=`<tr><td colspan="7" class="empty">No tasks found</td></tr>`;}
+  else{
+    visible.forEach(t=>{
+      const hasSubs=(t.subtasks&&t.subtasks.length>0)||addingSubForId===t.id;
+      const subCount=t.subtasks&&t.subtasks.length?`<span class="subtask-count">(${t.subtasks.length})</span>`:'';
+      const expandBtn=hasSubs?`<button class="expand-btn" onclick="toggleExpand(${t.id})">${t.expanded?'▾':'▸'}</button>`:`<span style="display:inline-block;width:18px"></span>`;
+
+      if(t.id===editingTaskId){
+        rows+=`<tr class="edit-row"><td class="sno">${t.sno}</td><td><input class="edit-input" id="e_task" value="${esc(t.task)}" /></td><td><input class="edit-input" id="e_iface" value="${esc(t.iface)}" /></td><td>${statusSel('e_status',t.status)}</td><td><input class="edit-input" id="e_prd" value="${esc(t.prd)}" /></td><td>${remarksSel('e_remarks',t.remarks)}</td><td><div class="action-btns"><button class="btn-sm btn-save" onclick="saveTask(${t.id})">✓ Save</button><button class="btn-sm btn-cancel" onclick="cancelEdit()">✕</button></div></td></tr>`;
+      } else {
+        rows+=`<tr class="task-row"><td class="sno">${t.sno}</td><td><div style="display:flex;align-items:center;gap:2px">${expandBtn}<span class="task-name">${esc(t.task)}</span>${subCount}</div></td><td style="font-size:12px;color:#666">${esc(t.iface)||'—'}</td><td>${badge(t.status)}</td><td style="font-size:12px;color:#666">${esc(t.prd)||'—'}</td><td>${remarkBadge(t.remarks)}</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="startEdit(${t.id})">✎ Edit</button><button class="btn-sm btn-addsub" onclick="startAddSub(${t.id})">+ Sub</button><button class="btn-sm btn-del" onclick="delTask(${t.id})">✕</button></div></td></tr>`;
+      }
+
+      if(t.expanded){
+        (t.subtasks||[]).forEach(s=>{
+          if(s.id===editingSubId){
+            rows+=`<tr class="subtask-edit-row"><td></td><td class="subtask-indent"><input class="edit-input" id="es_name" value="${esc(s.name)}" style="font-size:12px" /></td><td></td><td>${statusSel('es_status',s.status)}</td><td></td><td>${remarksSel('es_remarks',s.remarks)}</td><td><div class="action-btns"><button class="btn-sm btn-save" onclick="saveSub(${t.id},${s.id})">✓ Save</button><button class="btn-sm btn-cancel" onclick="cancelEdit()">✕</button></div></td></tr>`;
+          } else {
+            rows+=`<tr class="subtask-row"><td></td><td class="subtask-indent"><span class="subtask-label">↳</span><span class="subtask-name">${esc(s.name)}</span></td><td></td><td>${badge(s.status)}</td><td></td><td>${remarkBadge(s.remarks)}</td><td><div class="action-btns"><button class="btn-sm btn-edit" onclick="startEditSub(${t.id},${s.id})">✎</button><button class="btn-sm btn-del" onclick="delSub(${t.id},${s.id})">✕</button></div></td></tr>`;
+          }
+        });
+        if(addingSubForId===t.id){
+          rows+=`<tr class="add-subtask-row"><td></td><td class="subtask-indent"><input class="edit-input" id="ns_name" placeholder="Subtask name (required)" style="font-size:12px" /></td><td></td><td>${statusSel('ns_status','')}</td><td></td><td>${remarksSel('ns_remarks','')}</td><td><div class="action-btns"><button class="btn-sm btn-save" onclick="addSub(${t.id})">+ Add</button><button class="btn-sm btn-cancel" onclick="cancelEdit()">✕</button></div></td></tr>`;
+        }
+      }
+    });
+  }
+
+  document.getElementById('tbody').innerHTML=rows;
+  const done=tasks.filter(t=>t.status==='DONE').length;
+  const inp=tasks.filter(t=>t.status==='in progress').length;
+  const pend=tasks.filter(t=>t.status==='pending').length;
+  const dep=tasks.filter(t=>(t.remarks||'').toLowerCase()==='deployed').length;
+  document.getElementById('sTotal').textContent=tasks.length;
+  document.getElementById('sDone').textContent=done;
+  document.getElementById('sInprog').textContent=inp;
+  document.getElementById('sPend').textContent=pend;
+  document.getElementById('sDeploy').textContent=dep;
+  const pct=tasks.length?Math.round(done/tasks.length*100):0;
+  document.getElementById('progBar').style.width=pct+'%';
+  document.getElementById('progLabel').textContent=`${pct}% tasks complete (${done} of ${tasks.length} done)`;
+}
+
+initFirebase();
+</script>
+</body>
+</html>
